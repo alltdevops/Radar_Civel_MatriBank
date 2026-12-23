@@ -1,0 +1,245 @@
+# Motor de regras do Radar de Cessão de Créditos (calibrado com dados reais do DJEN, 05/12/2026)
+# ---------------------------------------------------------------
+# Os termos são EXPRESSÕES REGULARES aplicadas ao texto já normalizado:
+# tudo em minúsculas e SEM acentos ("cessão" vira "cessao").
+# Cada grupo conta uma vez por comunicação, mesmo com vários termos achados.
+# Ao mudar as regras, aumente "versao": ela vai para a planilha exportada.
+
+versao: 6
+
+# Termos enviados ao filtro "texto" do DJEN na BUSCA DIRECIONADA (modo padrão).
+# Testado em 05/12/2026: o filtro ignora acento e caixa e combina com o nome da parte.
+# Prefira termos curtos e específicos: expressões como "direitos creditórios" ou
+# "art. 109" trazem muito ruído (o filtro parece procurar as palavras separadas).
+# O motor de regras abaixo é quem decide se há indício; estes termos só recrutam candidatos.
+termos_busca_djen:
+  - cessionário
+  - cessionária
+  - cessão de crédito
+  - cessão de créditos
+  - cedente
+  - instrumento de cessão
+  - sucessão processual
+  - retificação do polo ativo
+  - substituição do polo ativo
+  - artigo 109
+  - novo credor
+  - sub-rogação
+# Fora da lista de propósito: "FIDC" faz a API devolver erro 500; "securitizadora"
+# e "direitos creditórios" trazem centenas de publicações sem relação (ruído).
+
+# Pontuação mínima de cada faixa de classificação do PROCESSO
+limiares:
+  # "fortíssimo" exige também: termo de cessão explícita no texto OU cessionária típica no
+  # polo ativo, e nenhum redutor (sub-rogação, óbito, milhas, cessão pela ré etc.).
+  fortissimo: 15
+  forte: 10
+  moderado: 5
+  fraco: 1
+
+grupos:
+  - nome: Cessão explícita
+    peso: 10
+    termos:
+      - 'cess(ao|oes) de (credito|direitos? credit)'
+      - '(?<!con)cessionari[oa]s?'          # evita "concessionária"
+      - '\bcedente\b'
+      - '(instrumento|termo|contrato|escritura)( particular)? de cessao'
+      - 'cedeu (o|os|seu|seus)? ?(credito|direito)'
+      - 'credito(s)? cedido'
+      - '(aquisicao|adquirente|adquiriu) (do|o|os|dos)? ?credito'
+
+  - nome: Habilitação de terceiro no polo ativo
+    peso: 8
+    termos:
+      - 'art(igo)?\.? ?109,? (do |§ ?1o? do )?(cpc|codigo de processo civil)'
+      - 'habilitacao (do|da|de) (cessionari|sucessor|adquirente)'
+      - 'inclusao (do|da|de) (cessionari|novo credor|nova credora)'
+      - 'substitut[oa] processual do credor'
+
+  - nome: Alteração genérica do polo ativo
+    # Sozinha é fraca: em testes reais aparece muito em óbito, menor, erro de cadastro.
+    peso: 3
+    termos:
+      - 'sucessao processual'
+      - '(retifica|altera|substitui)(cao|r|-se)? (d[oa] )?polo ativo'
+      - 'exclusao (do|da) (autor|autora|exequente|cedente)'
+      - 'substituicao (do|da) (autor|autora|exequente|credor|credora)'
+
+  - nome: Cessionária típica citada
+    peso: 6
+    termos:
+      - 'fundo de investimento em direitos creditorios'
+      - '\bfidc\b'
+      - 'securitizadora'
+      - 'novo credor|nova credora'
+
+  - nome: Destino dos valores a terceiro
+    peso: 3
+    termos:
+      - '(alvara|levantamento|transferencia)( dos? valores?)? em (favor|nome) de terceir'
+      - 'pagamento (diretamente )?(a|ao|a) cessionari'
+
+# Redutores: tiram pontos e marcam uma categoria própria, para não
+# confundir cessão com situações parecidas.
+redutores:
+  - nome: Sub-rogação (seguradora)
+    peso: -6
+    categoria: Sub-rogação
+    termos:
+      - 'sub-?rog'
+      - 'direito de regresso'
+
+  - nome: Cessão de honorários
+    peso: -6
+    categoria: Honorários
+    termos:
+      - 'cess(ao|oes) de (credito de )?honorarios'
+      - 'honorarios (contratuais|sucumbenciais)? ?cedidos'
+
+  - nome: Recuperação judicial / falência
+    peso: -2
+    categoria: Recuperação judicial
+    termos:
+      - 'habilitacao (de|do) credito'
+      - 'recuperacao judicial'
+      - 'quadro geral de credores'
+
+  - nome: Substituto processual (sindicato/associação)
+    peso: -8
+    categoria: Substituição processual coletiva
+    termos:
+      - 'sindicato .{0,80}substitut[oa] processual|substitut[oa] processual d[aeo]s? (categoria|substituidos|trabalhadores|associados)'
+
+  - nome: Sucessão por falecimento
+    peso: -8
+    categoria: Sucessão por falecimento
+    termos:
+      - 'espolio|falecimento|falecid[oa]|obito|herdeir|inventariante'
+
+  - nome: Cessão negada ou ausente
+    peso: -10
+    categoria: Cessão negada
+    termos:
+      - 'inexist\w* (de )?cess(ao|oes)'
+      - 'sem (autorizacao legal ou )?prova de .{0,30}cessao'
+      - 'nao (ha|houve|existe) cessao'
+
+  - nome: Menção hipotética ou argumentativa
+    # Visto em dados reais: listas de verificação ("Se há cessão de crédito"),
+    # fundamentação ("tampouco demonstrado... cessão") e hipóteses ("ou recebido cessão").
+    peso: -6
+    categoria: Menção hipotética
+    termos:
+      - 'tampouco .{0,60}cessao'
+      - '\bse ha cessao'
+      - 'ou recebid[oa] cessao'
+      - 'eventual cessao'
+
+  - nome: Programa de milhas
+    peso: -10
+    categoria: Milhas
+    termos:
+      - 'programa de (milhas|fidelidade|pontos)|milhas aereas'
+
+  - nome: Outras cessões
+    peso: -8
+    categoria: Outra cessão
+    termos:
+      - 'cessao fiduciaria'
+      - 'cessao de (uso|direitos hereditarios|posse|quotas|cotas)'
+
+# Redutores aplicados só quando a ré pertence ao setor indicado em alvos.yaml.
+# Bancos (amostra real de 26 processos, 05/12/2026): "cessionário" quase sempre é o
+# FIDC/banco que COMPROU a dívida do consumidor — cessão feita pela ré, não pelo autor.
+redutores_setor:
+  banco:
+    - nome: Cessão da carteira/dívida pela ré
+      peso: -12
+      categoria: Cessão da dívida pela ré
+      termos:
+        - 'art(igo)?s?\.? ?(290|294)\b'
+        - 'fundo cessionario|banco cessionario|credor[- ]cessionario|cessionario do contrato'
+        - 'cessao (da|de) (carteira|divida|debito|contrato)'
+        - 'ilegitimidade passiva.{0,80}cess|cess.{0,80}ilegitimidade passiva'
+        - 'cedente e (o )?cessionario|solidari\w* .{0,40}cessionari'
+        - '(cadastros? de (protecao|inadimplentes)|serasa|\bspc\b|negativa\w*).{0,200}cessionari|cessionari.{0,200}(cadastros? de (protecao|inadimplentes)|serasa|\bspc\b|negativa)'
+        - 'consignad\w*.{0,120}cessionari|cessionari.{0,120}consignad'
+        - 'cedula de credito bancario|financiamento.{0,80}cessionari'
+        - 'cessionari\w* .{0,60}(contratos?|operacoes) origin|por endosso'
+        - 'substituicao .{0,60}sem o consentimento da parte contraria'
+
+# Tipos de documento cujo texto NÃO é avaliado. Pautas de julgamento listam dezenas
+# de outros processos (com FIDCs, securitizadoras etc.) e geravam falso positivo.
+ignorar_tipos_documento: ['pauta']
+
+# Documentos com conteúdo decisório pesam mais
+bonus_documento:
+  multiplicador: 1.5
+  tipos: ['decisao', 'despacho', 'sentenca', 'acordao']
+
+# Sinais que vêm das PARTES, não do texto
+sinais_estruturais:
+  pj_polo_ativo: 4                # pessoa jurídica (que não a ré-alvo) no polo ativo
+  cessionaria_judicial_nas_partes: 15  # compradora de crédito judicial em qualquer polo
+  compradora_divida_polo_ativo: 8  # FIDC/securitizadora no polo ativo
+  novo_nome_polo_ativo: 6          # nome que surge no polo ativo depois da 1a comunicação
+  autor_pj_recorrente:
+    peso: 5
+    minimo_processos: 3            # mesma PJ como autora em N+ processos da busca
+  movimento_datajud: 3             # movimento de alteração de parte no DataJud
+  cessionaria_no_polo_passivo: -10 # FIDC/recuperadora ao lado da ré = cessão da dívida PELA ré
+
+# Como reconhecer pessoa jurídica pelo nome
+padroes_pj:
+  - '\bltda\b'
+  - '\bs\.\s?a\b'
+  - '\bs\s?/\s?a\b'
+  - '\beireli\b'
+  - '\b(me|epp)$'
+  - '\bcia\b|\bcompanhia\b'
+  - 'advogados|advocacia|sociedade de advogados'
+  - 'fundo de investimento|\bfidc\b|securitizadora'
+  - 'comercio|industria|servicos|participacoes|empreendimentos|investimentos'
+  - 'associacao|cooperativa|instituto|sindicato|condominio'
+
+# Compradoras de CRÉDITOS JUDICIAIS (compram o crédito da ação do autor). Contam a favor
+# em QUALQUER polo: em caso real a cessionária aparecia cadastrada como polo passivo.
+# Inclua aqui as que você conhecer (minúsculas, sem acento).
+padroes_cessionaria_judicial:
+  - 'ativos judiciais'
+  - 'creditos judiciais'
+  - 'compra de creditos'
+  - 'direitos judiciais'
+  - 'precatorios'
+  - 'judcreditos'
+
+# Compradoras de CARTEIRAS DE DÍVIDA (FIDC, securitizadora, recuperadora). No polo ativo
+# contam a favor; no polo passivo, ao lado da ré, indicam cessão feita PELA ré (bancos).
+padroes_compradora_divida:
+  - 'fundo de investimento em direitos creditorios'
+  - '\bfidc\b'
+  - 'securitizadora'
+  - 'recuperadora|recuperacao de credito'
+  - 'aquisicao de credito'
+
+# Nomes buscados no DJEN no modo "compradoras" (pesquisa pela compradora como parte e
+# guarda só os processos em que a ré-alvo está no polo passivo).
+nomes_compradoras_djen:
+  - ATIVOS JUDICIAIS
+  - CREDITOS JUDICIAIS
+  - COMPRA DE CREDITOS
+  - DIREITOS JUDICIAIS
+  - JUDCREDITOS
+
+# Partes que nunca contam como pessoa jurídica suspeita no polo ativo
+ignorar_no_polo_ativo:
+  - 'ministerio publico'
+  - 'defensoria'
+  - 'tribunal de justica'
+  - 'juizo'
+  - 'estado d[aeo] '
+  - 'municipio'
+  - 'uniao federal'
+  - 'procon'
+  - 'sindicato'

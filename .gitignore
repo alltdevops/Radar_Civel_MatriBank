@@ -1,0 +1,5 @@
+.venv/
+dados/
+config.json
+__pycache__/
+*.xlsx

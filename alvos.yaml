@@ -1,0 +1,98 @@
+# Rés do levantamento de créditos (escopo de 21/12/2026) — substitui a lista anterior
+# (Gol, Azul, LATAM, Banco do Brasil e Meta saíram; o backup está em alvos.yaml.bak-2026-12-21).
+# ---------------------------------------------------------------
+# cnpjs: CNPJ da MATRIZ de cada empresa (primeiro da lista), conferido em fontes públicas
+#   (documentos societários e cadastro de instituições do Banco Central/ANBIMA) em 21/12/2026.
+#   A BrasilAPI não pôde ser consultada no dia; para reconferir na Receita:
+#   python cli.py cnpj "00.000.000/0001-00"
+# nomes_djen: como pesquisar no DJEN (nome da parte; ignora acento e maiúsculas e acha o trecho).
+# nomes_extra_polo: outros nomes do grupo que contam como a ré ao checar o polo passivo.
+# setor: "banco", "telecom", "dados" ou "plataforma".
+
+alvos:
+  - id: pan
+    nome: Banco Pan
+    setor: banco
+    cnpjs: ['59.285.411/0001-13']
+    nomes_djen: ['BANCO PAN']
+    nomes_extra_polo: ['BANCO PANAMERICANO']
+
+  - id: bmg
+    nome: Banco BMG
+    setor: banco
+    cnpjs: ['61.186.680/0001-74']
+    nomes_djen: ['BANCO BMG']
+    nomes_extra_polo: []
+
+  - id: c6
+    nome: Banco C6
+    setor: banco
+    cnpjs: ['31.872.495/0001-72']
+    nomes_djen: ['BANCO C6']
+    nomes_extra_polo: ['C6 BANK']
+
+  - id: bradesco
+    nome: Bradesco
+    setor: banco
+    cnpjs: ['60.746.948/0001-12']
+    nomes_djen: ['BANCO BRADESCO']
+    nomes_extra_polo: ['BRADESCO']
+
+  - id: itau
+    nome: Itaú Unibanco
+    setor: banco
+    cnpjs: ['60.701.190/0001-04']
+    nomes_djen: ['ITAU UNIBANCO', 'BANCO ITAU']   # "BANCO ITAU" traz o Itaú Consignado
+    nomes_extra_polo: ['ITAU']
+
+  - id: santander
+    nome: Santander
+    setor: banco
+    cnpjs: ['90.400.888/0001-42']
+    nomes_djen: ['BANCO SANTANDER']
+    nomes_extra_polo: ['SANTANDER']
+
+  - id: daycoval
+    nome: Banco Daycoval
+    setor: banco
+    cnpjs: ['62.232.889/0001-90']
+    nomes_djen: ['BANCO DAYCOVAL']
+    nomes_extra_polo: ['DAYCOVAL']
+
+  - id: safra
+    nome: Banco Safra
+    setor: banco
+    cnpjs: ['58.160.789/0001-28']
+    nomes_djen: ['BANCO SAFRA']
+    nomes_extra_polo: ['SAFRA']
+
+  - id: claro
+    nome: Claro
+    setor: telecom
+    cnpjs: ['40.432.544/0001-47']
+    nomes_djen: ['CLARO S.A.', 'CLARO S/A']      # "CLARO" sozinho traria pessoas com esse sobrenome
+    nomes_extra_polo: ['CLARO S']
+
+  - id: serasa
+    nome: Serasa Experian
+    setor: dados
+    cnpjs: ['62.173.620/0001-80']
+    nomes_djen: ['SERASA S.A.', 'SERASA EXPERIAN', 'SERASA S/A']
+    nomes_extra_polo: ['SERASA']
+
+  - id: mercadolivre
+    nome: Mercado Livre
+    setor: plataforma
+    # Ebazar.com.br Ltda. é a razão social que opera o Mercado Livre Brasil (matriz em Osasco/SP);
+    # a Mercadolivre.com Atividades de Internet Ltda. (03.361.252/0001-34) é a empresa do domínio, também citada nas ações.
+    cnpjs: ['03.007.331/0001-41', '03.361.252/0001-34']
+    nomes_djen: ['MERCADO LIVRE', 'MERCADOLIVRE.COM', 'EBAZAR.COM.BR']
+    nomes_extra_polo: ['MERCADOLIVRE', 'EBAZAR']
+
+  - id: mercadopago
+    nome: Mercado Pago
+    setor: plataforma
+    # Mercadopago.com Representações Ltda. (hoje Mercado Pago Instituição de Pagamento) — CNPJ confirmado nos termos públicos do Mercado Pago.
+    cnpjs: ['10.573.521/0001-91']
+    nomes_djen: ['MERCADO PAGO', 'MERCADOPAGO.COM', 'MERCADO PAGO INSTITUICAO DE PAGAMENTO']
+    nomes_extra_polo: ['MERCADOPAGO']
